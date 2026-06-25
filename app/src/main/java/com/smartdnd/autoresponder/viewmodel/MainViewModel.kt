@@ -83,4 +83,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         super.onCleared()
         prefs.unregisterListener(prefListener)
     }
+    fun getDndSyncEnabled(): Boolean = prefs.isDndSyncEnabled
+
+    fun setDndSyncEnabled(enabled: Boolean) {
+        prefs.isDndSyncEnabled = enabled
+    }
 }

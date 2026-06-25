@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -36,25 +35,25 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
+                        android:layout_marginBottom="4dp"
                         android:gravity="center_vertical"
-                        android:layout_marginBottom="4dp">
+                        android:orientation="horizontal">
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="SMS Cooldown"
+                            android:textColor="#9B96FF"
                             android:textSize="16sp"
-                            android:textStyle="bold"
-                            android:textColor="?attr/colorOnSurface" />
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tvCooldownValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:textColor="#9B96FF"
                             android:textSize="16sp"
-                            android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             tools:text="5 min" />
 
@@ -63,38 +62,87 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="How long to wait before sending another SMS to the same caller"
-                        android:textSize="12sp"
+                        android:layout_marginBottom="12dp"
                         android:alpha="0.7"
-                        android:layout_marginBottom="12dp" />
+                        android:text="How long to wait before sending another SMS to the same caller"
+                        android:textSize="12sp" />
 
                     <com.google.android.material.slider.Slider
                         android:id="@+id/sliderCooldown"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:valueFrom="1"
-                        android:valueTo="30"
                         android:stepSize="1"
                         android:value="5"
+                        android:valueFrom="1"
+                        android:valueTo="30"
                         app:labelBehavior="gone" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
+
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:alpha="0.6"
                             android:text="1 min"
-                            android:textSize="11sp"
-                            android:alpha="0.6" />
+                            android:textSize="11sp" />
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:alpha="0.6"
                             android:text="30 min"
-                            android:textSize="11sp"
-                            android:alpha="0.6" />
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <!-- Divider -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="12dp"
+                        android:background="#1E2640" />
+
+                    <!-- DND Sync Toggle -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Sync with Phone DND"
+                                android:textColor="@color/color_text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Auto-enable when DND turns on"
+                                android:textColor="@color/color_text_hint"
+                                android:textSize="11sp" />
+
+                        </LinearLayout>
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switchDndSync"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:thumbTint="@color/white"
+                            app:trackTint="@color/colorSecondary" />
+
                     </LinearLayout>
 
                 </LinearLayout>
@@ -117,25 +165,25 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
+                        android:layout_marginBottom="4dp"
                         android:gravity="center_vertical"
-                        android:layout_marginBottom="4dp">
+                        android:orientation="horizontal">
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="⚠️ Urgent Repeat Window"
+                            android:textColor="#9B96FF"
                             android:textSize="16sp"
-                            android:textStyle="bold"
-                            android:textColor="?attr/colorOnSurface" />
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tvUrgentValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:textColor="#9B96FF"
                             android:textSize="16sp"
-                            android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             tools:text="2 min" />
 
@@ -144,38 +192,96 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="If the same number calls again within this window, it's treated as urgent"
-                        android:textSize="12sp"
+                        android:layout_marginBottom="12dp"
                         android:alpha="0.7"
-                        android:layout_marginBottom="12dp" />
+                        android:text="If the same number calls again within this window, it's treated as urgent"
+                        android:textSize="12sp" />
 
                     <com.google.android.material.slider.Slider
                         android:id="@+id/sliderUrgentWindow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:valueFrom="1"
-                        android:valueTo="10"
                         android:stepSize="1"
                         android:value="2"
+                        android:valueFrom="1"
+                        android:valueTo="10"
                         app:labelBehavior="gone" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
+
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:alpha="0.6"
                             android:text="1 min"
-                            android:textSize="11sp"
-                            android:alpha="0.6" />
+                            android:textSize="11sp" />
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:alpha="0.6"
                             android:text="10 min"
-                            android:textSize="11sp"
-                            android:alpha="0.6" />
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Driving Detection Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="3dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="🚗 Auto-Detect Driving"
+                                android:textColor="@color/color_text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Switch to Driving status automatically when you start driving or cycling"
+                                android:textColor="@color/color_text_hint"
+                                android:textSize="11sp" />
+
+                        </LinearLayout>
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switchDrivingDetection"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:thumbTint="@color/white"
+                            app:trackTint="@color/colorSecondary" />
+
                     </LinearLayout>
 
                 </LinearLayout>
@@ -186,7 +292,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="@color/color_info_bg"
+                app:cardBackgroundColor="#0E0E2A"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="1dp">
 
@@ -199,19 +305,19 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp"
                         android:text="💡 Tips"
+                        android:textColor="#9B96FF"
                         android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/color_info_text"
-                        android:layout_marginBottom="6dp" />
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:lineSpacingMultiplier="1.4"
                         android:text="• Recommended cooldown: 5 min (avoids SMS spam)\n• Recommended urgent window: 2 min (standard repeated call pattern)\n• Longer urgent window = more tolerant of slow dialers"
-                        android:textSize="12sp"
-                        android:textColor="@color/color_info_text"
-                        android:lineSpacingMultiplier="1.4" />
+                        android:textColor="#9B96FF"
+                        android:textSize="12sp" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

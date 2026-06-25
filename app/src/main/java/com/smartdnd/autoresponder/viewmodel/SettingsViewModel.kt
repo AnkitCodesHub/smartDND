@@ -16,6 +16,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _urgentWindow = MutableLiveData(prefs.urgentWindowMinutes)
     val urgentWindow: LiveData<Int> = _urgentWindow
 
+    private val _drivingDetectionEnabled = MutableLiveData(prefs.isDrivingDetectionEnabled)
+    val drivingDetectionEnabled: LiveData<Boolean> = _drivingDetectionEnabled
+
     fun setSmsCooldown(minutes: Int) {
         val clamped = minutes.coerceIn(1, 60)
         prefs.smsCooldownMinutes = clamped
@@ -26,6 +29,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val clamped = minutes.coerceIn(1, 10)
         prefs.urgentWindowMinutes = clamped
         _urgentWindow.value = clamped
+    }
+
+    fun setDrivingDetectionEnabled(enabled: Boolean) {
+        prefs.isDrivingDetectionEnabled = enabled
+        _drivingDetectionEnabled.value = enabled
     }
 
     fun resetToDefaults() {

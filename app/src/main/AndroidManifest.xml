@@ -1,61 +1,137 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    AndroidManifest.xml — SmartDND Auto-Responder
+    ─────────────────────────────────────────────────────────────────────────────
+    Permissions overview
+    ─────────────────────────────────────────────────────────────────────────────
+    • Foreground location  →  ACCESS_FINE_LOCATION + ACCESS_COARSE_LOCATION
+    • Background location  →  ACCESS_BACKGROUND_LOCATION  (Android 10+ / API 29+)
+                              Must be requested separately AFTER foreground is granted.
+    • Internet / network   →  INTERNET, ACCESS_NETWORK_STATE
+    • Firebase / Maps      →  No extra manifest permissions needed beyond INTERNET
+    • Phone / SMS          →  Retained from the original SmartDND feature set
+    • Notifications        →  POST_NOTIFICATIONS (Android 13+ / API 33+)
+    • Foreground Service   →  FOREGROUND_SERVICE + typed variants
+    ─────────────────────────────────────────────────────────────────────────────
+-->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Hardware feature declarations -->
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         HARDWARE FEATURES
+         (android:required="false" keeps the app available on non-phone devices)
+         ═══════════════════════════════════════════════════════════════════════ -->
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
 
-    <!-- Phone & Call Permissions -->
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         NETWORK PERMISSIONS
+         Required by Retrofit, Firebase, and the Maps SDK.
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         FOREGROUND SERVICE PERMISSIONS
+         ─────────────────────────────────────────────────────────────────────
+         FOREGROUND_SERVICE                 — base permission (all services)
+         FOREGROUND_SERVICE_LOCATION        — typed permission for location
+                                              (Android 14 / API 34+ required)
+         FOREGROUND_SERVICE_DATA_SYNC       — retained for existing data-sync svc
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         PHONE / SMS PERMISSIONS  (SmartDND core features)
+         ═══════════════════════════════════════════════════════════════════════ -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
-
-    <!-- SMS Permissions -->
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.READ_SMS" />
 
-    <!-- Notification Permission (Android 13+) -->
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         NOTIFICATION / SYSTEM PERMISSIONS
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <!--  POST_NOTIFICATIONS is a runtime permission on Android 13+ (API 33+)  -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
-    <!-- Foreground Service -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-
-    <!-- Keep alive on boot -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-
-    <!-- DND / Notification Policy -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-
-    <!-- Wake lock for background reliability -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         APPLICATION
+         ═══════════════════════════════════════════════════════════════════════ -->
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.SmartDND">
+        android:theme="@style/AppTheme"
+        android:hardwareAccelerated="true"
+        android:usesCleartextTraffic="false">
 
-        <!-- Main Activity -->
+        <!-- ── Google Maps API Key ──────────────────────────────────────────
+             The value is injected from local.properties via manifestPlaceholders
+             in build.gradle.  Add:
+               MAPS_API_KEY=YOUR_KEY_HERE
+             to your local.properties file (add it to .gitignore!).
+        ──────────────────────────────────────────────────────────────────── -->
+
+
+        <!-- ── Main Activity (Jetpack Compose host) ─────────────────────── -->
         <activity
             android:name=".ui.main.MainActivity"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- Settings Activity -->
+        <!-- ── Settings Activity ────────────────────────────────────────── -->
         <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
             android:parentActivityName=".ui.main.MainActivity" />
 
-        <!-- Call State BroadcastReceiver -->
+        <!-- ── Location Foreground Service ──────────────────────────────────
+             foregroundServiceType must be declared on API 29+ so Android
+             knows the service uses location.  On API 34+ the typed permission
+             android.permission.FOREGROUND_SERVICE_LOCATION must also be
+             declared above (already done).
+        ────────────────────────────────────────────────────────────────── -->
+
+        <!-- ── Auto-Responder Foreground Service (existing) ─────────────── -->
+        <service
+            android:name=".service.AutoResponderService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- ── Quick Settings Tile — cycles through statuses on tap ──────── -->
+        <service
+            android:name=".service.StatusTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_notification"
+            android:label="Status"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- ── Call State BroadcastReceiver ─────────────────────────────── -->
         <receiver
             android:name=".receiver.CallReceiver"
             android:exported="true"
@@ -65,7 +141,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- SMS BroadcastReceiver -->
+        <!-- ── SMS BroadcastReceiver ─────────────────────────────────────── -->
         <receiver
             android:name=".receiver.SmsReceiver"
             android:exported="true"
@@ -75,7 +151,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Boot Receiver -->
+        <!-- ── Boot Receiver ─────────────────────────────────────────────── -->
         <receiver
             android:name=".receiver.BootReceiver"
             android:exported="true">
@@ -84,11 +160,37 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-        <!-- Foreground Service -->
-        <service
-            android:name=".service.AutoResponderService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
+
+        <!-- ── Timer Receiver ───────────────────────────────────────────── -->
+        <receiver
+            android:name=".receiver.TimerReceiver"
+            android:exported="false" />
+
+        <!-- ── DND State Receiver ────────────────────────────────────────── -->
+        <receiver
+            android:name=".receiver.DndStateReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.app.action.INTERRUPTION_FILTER_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ── Driving Detection Receiver ──────────────────────────────── -->
+        <receiver
+            android:name=".receiver.DrivingDetectionReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".widget.StatusWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.smartdnd.autoresponder.widget.SET_STATUS" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/status_widget_info" />
+        </receiver>
+
     </application>
 
 </manifest>

@@ -74,4 +74,57 @@ class PreferencesManager(context: Context) {
     fun unregisterListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
         prefs.unregisterOnSharedPreferenceChangeListener(listener)
     }
+    var isTimerEnabled: Boolean
+        get() = prefs.getBoolean(AppConstants.KEY_TIMER_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(AppConstants.KEY_TIMER_ENABLED, value).apply()
+
+    var timerDurationMinutes: Int
+        get() = prefs.getInt(AppConstants.KEY_TIMER_DURATION_MINUTES, 30)
+        set(value) = prefs.edit().putInt(AppConstants.KEY_TIMER_DURATION_MINUTES, value).apply()
+
+    var timerEndTime: Long
+        get() = prefs.getLong(AppConstants.KEY_TIMER_END_TIME, 0L)
+        set(value) = prefs.edit().putLong(AppConstants.KEY_TIMER_END_TIME, value).apply()
+    var isDndSyncEnabled: Boolean
+        get() = prefs.getBoolean(AppConstants.KEY_DND_SYNC_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(AppConstants.KEY_DND_SYNC_ENABLED, value).apply()
+    var isDrivingDetectionEnabled: Boolean
+        get() = prefs.getBoolean(AppConstants.KEY_DRIVING_DETECTION_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(AppConstants.KEY_DRIVING_DETECTION_ENABLED, value).apply()
+
+    var statusBeforeAutoDriving: String
+        get() = prefs.getString(AppConstants.KEY_STATUS_BEFORE_AUTO_DRIVING, "") ?: ""
+        set(value) = prefs.edit().putString(AppConstants.KEY_STATUS_BEFORE_AUTO_DRIVING, value).apply()
+    var dndWasOnBeforeDriving: Boolean
+        get() = prefs.getBoolean(AppConstants.KEY_DND_WAS_ON_BEFORE_DRIVING, false)
+        set(value) = prefs.edit().putBoolean(AppConstants.KEY_DND_WAS_ON_BEFORE_DRIVING, value).apply()
+    // Add these to PreferencesManager.kt, right after isDndSyncEnabled:
+
+    var dndForStudying: Boolean
+        get() = prefs.getBoolean(AppConstants.KEY_DND_FOR_STUDYING, true)
+        set(value) = prefs.edit().putBoolean(AppConstants.KEY_DND_FOR_STUDYING, value).apply()
+
+    var dndForSleeping: Boolean
+        get() = prefs.getBoolean(AppConstants.KEY_DND_FOR_SLEEPING, true)
+        set(value) = prefs.edit().putBoolean(AppConstants.KEY_DND_FOR_SLEEPING, value).apply()
+
+    var dndForDriving: Boolean
+        get() = prefs.getBoolean(AppConstants.KEY_DND_FOR_DRIVING, true)
+        set(value) = prefs.edit().putBoolean(AppConstants.KEY_DND_FOR_DRIVING, value).apply()
+
+    var dndForMeeting: Boolean
+        get() = prefs.getBoolean(AppConstants.KEY_DND_FOR_MEETING, true)
+        set(value) = prefs.edit().putBoolean(AppConstants.KEY_DND_FOR_MEETING, value).apply()
+
+    // Lookup helper - returns whether DND should be on for a given status id.
+// Add this as a function in the same class:
+    fun dndPolicyForStatus(statusId: String): Boolean {
+        return when (statusId) {
+            AppConstants.STATUS_STUDYING -> dndForStudying
+            AppConstants.STATUS_SLEEPING -> dndForSleeping
+            AppConstants.STATUS_DRIVING -> dndForDriving
+            AppConstants.STATUS_MEETING -> dndForMeeting
+            else -> false
+        }
+    }
 }

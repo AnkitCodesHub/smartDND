@@ -2,6 +2,8 @@ package com.smartdnd.autoresponder.ui.main
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Menu
 import android.view.MenuItem
 import android.widget.Toast
@@ -13,14 +15,24 @@ import com.smartdnd.autoresponder.R
 import com.smartdnd.autoresponder.databinding.ActivityMainBinding
 import com.smartdnd.autoresponder.service.AutoResponderService
 import com.smartdnd.autoresponder.ui.settings.SettingsActivity
+import com.smartdnd.autoresponder.utils.DndHelper
 import com.smartdnd.autoresponder.utils.NotificationHelper
 import com.smartdnd.autoresponder.utils.PermissionHelper
+import com.smartdnd.autoresponder.utils.TimerManager
 import com.smartdnd.autoresponder.viewmodel.MainViewModel
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private val viewModel: MainViewModel by viewModels()
+
+    private val timerHandler = Handler(Looper.getMainLooper())
+    private val timerRunnable = object : Runnable {
+        override fun run() {
+            updateTimerCountdown()
+            timerHandler.postDelayed(this, 1000)
+        }
+    }
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -39,14 +51,16 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setSupportActionBar(binding.toolbar)
 
         NotificationHelper.createChannels(this)
         setupStatusButtons()
         setupToggle()
         setupMessageEditor()
+        setupTimer()
         observeViewModel()
-
+        binding.btnSettingsHeader.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
         // Request permissions on first launch
         if (!PermissionHelper.hasAllPermissions(this)) {
             requestAllPermissions()
@@ -69,15 +83,13 @@ class MainActivity : AppCompatActivity() {
         val statuses = viewModel.statuses
 
         statusButtons.forEachIndexed { index, button ->
-            val status = statuses.getOrNull(index) ?: return@forEachIndexed
-            button.text = "${status.emoji} ${status.displayName}"
             button.setOnClickListener {
+                val status = statuses.getOrNull(index) ?: return@setOnClickListener
                 viewModel.selectStatus(status.id)
                 updateStatusButtonSelection(index)
             }
         }
 
-        // Set initial selection
         val currentStatusId = viewModel.selectedStatus.value?.id ?: statuses.first().id
         val initialIndex = statuses.indexOfFirst { it.id == currentStatusId }
         if (initialIndex >= 0) updateStatusButtonSelection(initialIndex)
@@ -100,7 +112,9 @@ class MainActivity : AppCompatActivity() {
         binding.switchAutoReply.setOnCheckedChangeListener { _, isChecked ->
             if (isChecked && !PermissionHelper.hasAllPermissions(this)) {
                 binding.switchAutoReply.isChecked = false
-                Toast.makeText(this, "Please grant all permissions first", Toast.LENGTH_LONG).show()
+                Toast.makeText(this,
+                    "Please grant all permissions first",
+                    Toast.LENGTH_LONG).show()
                 requestAllPermissions()
                 return@setOnCheckedChangeListener
             }
@@ -108,13 +122,56 @@ class MainActivity : AppCompatActivity() {
             viewModel.setAppEnabled(isChecked)
 
             if (isChecked) {
+                if (DndHelper.hasDndPermission(this)) {
+                    DndHelper.enableDnd(this)
+                    Toast.makeText(this,
+                        "✅ Auto-reply enabled & DND turned ON",
+                        Toast.LENGTH_SHORT).show()
+                } else {
+                    showDndPermissionDialog()
+                }
                 startAutoResponderService()
-                Toast.makeText(this, "✅ Auto-reply enabled", Toast.LENGTH_SHORT).show()
             } else {
+                DndHelper.disableDnd(this)
                 stopAutoResponderService()
-                Toast.makeText(this, "❌ Auto-reply disabled", Toast.LENGTH_SHORT).show()
+                // Also cancel timer if running
+                TimerManager.cancelTimer(this)
+                binding.switchTimer.isChecked = false
+                Toast.makeText(this,
+                    "❌ Auto-reply disabled & DND turned OFF",
+                    Toast.LENGTH_SHORT).show()
             }
         }
+        // DND Sync toggle
+        binding.switchDndSync.isChecked = viewModel.getDndSyncEnabled()
+        binding.switchDndSync.setOnCheckedChangeListener { _, isChecked ->
+            viewModel.setDndSyncEnabled(isChecked)
+            if (isChecked) {
+                Toast.makeText(this,
+                    "✅ Will auto-enable when DND turns on",
+                    Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this,
+                    "❌ DND sync disabled",
+                    Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun showDndPermissionDialog() {
+        AlertDialog.Builder(this)
+            .setTitle("DND Permission Required")
+            .setMessage(
+                "To automatically enable Do Not Disturb, " +
+                        "please grant notification policy access " +
+                        "on the next screen.\n\n" +
+                        "Find 'Smart DND' and turn it ON."
+            )
+            .setPositiveButton("Open Settings") { _, _ ->
+                DndHelper.enableDnd(this)
+            }
+            .setNegativeButton("Skip", null)
+            .show()
     }
 
     private fun setupMessageEditor() {
@@ -131,11 +188,76 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnResetMessage.setOnClickListener {
             val statusId = viewModel.selectedStatus.value?.id ?: return@setOnClickListener
-            val defaultMsg = viewModel.statuses.find { it.id == statusId }?.defaultMessage ?: return@setOnClickListener
+            val defaultMsg = viewModel.statuses.find { it.id == statusId }?.defaultMessage
+                ?: return@setOnClickListener
             binding.etMessage.setText(defaultMsg)
             viewModel.saveCurrentMessage(defaultMsg)
             Toast.makeText(this, "Reset to default", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun setupTimer() {
+        binding.switchTimer.setOnCheckedChangeListener { _, isChecked ->
+            binding.layoutTimerOptions.isVisible(isChecked)
+            binding.layoutCustomTimer.isVisible(isChecked)
+            if (!isChecked) {
+                TimerManager.cancelTimer(this)
+                binding.tvTimerCountdown.visibility = android.view.View.GONE
+                timerHandler.removeCallbacks(timerRunnable)
+            }
+        }
+
+        binding.btn30min.setOnClickListener { setTimer(30) }
+        binding.btn1hour.setOnClickListener { setTimer(60) }
+        binding.btn2hour.setOnClickListener { setTimer(120) }
+        binding.btn4hour.setOnClickListener { setTimer(240) }
+
+        binding.btnSetCustomTimer.setOnClickListener {
+            val minutes = binding.etCustomTimer.text
+                .toString().trim().toIntOrNull()
+            if (minutes == null || minutes <= 0) {
+                Toast.makeText(this,
+                    "Enter a valid number of minutes",
+                    Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            setTimer(minutes)
+        }
+    }
+
+    private fun setTimer(minutes: Int) {
+        if (viewModel.isAppEnabled.value != true) {
+            Toast.makeText(this,
+                "Please enable Auto Reply first",
+                Toast.LENGTH_SHORT).show()
+            return
+        }
+        TimerManager.startTimer(this, minutes)
+        binding.tvTimerCountdown.visibility = android.view.View.VISIBLE
+        timerHandler.removeCallbacks(timerRunnable)
+        timerHandler.post(timerRunnable)
+
+        val hours = minutes / 60
+        val mins = minutes % 60
+        val label = when {
+            hours > 0 && mins > 0 -> "${hours}h ${mins}m"
+            hours > 0 -> "${hours}h"
+            else -> "${mins}m"
+        }
+        Toast.makeText(this,
+            "⏰ Timer set for $label",
+            Toast.LENGTH_SHORT).show()
+    }
+
+    private fun updateTimerCountdown() {
+        val text = TimerManager.getRemainingTimeText(this)
+        if (text.isEmpty() || text == "Expired") {
+            binding.tvTimerCountdown.visibility = android.view.View.GONE
+            timerHandler.removeCallbacks(timerRunnable)
+            return
+        }
+        binding.tvTimerCountdown.visibility = android.view.View.VISIBLE
+        binding.tvTimerCountdown.text = "⏱ $text"
     }
 
     private fun observeViewModel() {
@@ -147,10 +269,8 @@ class MainActivity : AppCompatActivity() {
         viewModel.selectedStatus.observe(this) { status ->
             status ?: return@observe
             binding.tvCurrentStatus.text = "Current: ${status.emoji} ${status.displayName}"
-            // Update message field with saved message for this status
             val savedMessage = viewModel.getMessageForStatus(status.id)
             binding.etMessage.setText(savedMessage)
-            // Update button selection
             val index = viewModel.statuses.indexOfFirst { it.id == status.id }
             if (index >= 0) updateStatusButtonSelection(index)
         }
@@ -164,7 +284,8 @@ class MainActivity : AppCompatActivity() {
 
         viewModel.dndStatus.observe(this) { status ->
             binding.tvDndStatus.text = status
-            binding.tvDndStatus.alpha = if (status.contains("Off", ignoreCase = true)) 0.5f else 1.0f
+            binding.tvDndStatus.alpha =
+                if (status.contains("Off", ignoreCase = true)) 0.5f else 1.0f
         }
 
         viewModel.hasAllPermissions.observe(this) { hasAll ->
@@ -208,7 +329,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle("Permissions Required")
             .setMessage(
                 "Smart Auto Responder needs these permissions to work:\n\n• $names\n\n" +
-                "Please grant them in Settings > Apps > Smart DND > Permissions."
+                        "Please grant them in Settings > Apps > Smart DND > Permissions."
             )
             .setPositiveButton("Grant Permissions") { _, _ -> requestAllPermissions() }
             .setNegativeButton("Later", null)
@@ -228,6 +349,11 @@ class MainActivity : AppCompatActivity() {
             }
             else -> super.onOptionsItemSelected(item)
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        timerHandler.removeCallbacks(timerRunnable)
     }
 }
 

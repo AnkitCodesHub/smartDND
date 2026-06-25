@@ -61,10 +61,20 @@ class AutoResponderService : Service() {
         val statusLabel = getCurrentStatusLabel()
         val notification = NotificationHelper.buildForegroundNotification(this, statusLabel)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            // FIX: the manifest declares foregroundServiceType="dataSync" for
+            // this service. The type passed here MUST match that declaration
+            // exactly. FOREGROUND_SERVICE_TYPE_MANIFEST is a distinct constant
+            // for a different compat API path - passing it here was a type
+            // mismatch against the real manifest declaration, which Android
+            // enforces strictly on a cold/background process start (exactly
+            // the DndStateReceiver -> WorkManager -> this service path) and
+            // tolerates more loosely when the service is started from an
+            // already-foregrounded app (the in-app toggle path) - explaining
+            // why this only crashed on the phone-DND trigger.
             startForeground(
                 AppConstants.NOTIF_ID_FOREGROUND,
                 notification,
-                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
             )
         } else {
             startForeground(AppConstants.NOTIF_ID_FOREGROUND, notification)

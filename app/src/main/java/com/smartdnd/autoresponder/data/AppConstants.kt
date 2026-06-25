@@ -47,4 +47,20 @@ object AppConstants {
     // Intent actions
     const val ACTION_TOGGLE_SERVICE = "com.smartdnd.autoresponder.TOGGLE_SERVICE"
     const val ACTION_UPDATE_STATUS = "com.smartdnd.autoresponder.UPDATE_STATUS"
+    // Timer keys
+    const val KEY_TIMER_ENABLED = "timer_enabled"
+    const val KEY_TIMER_DURATION_MINUTES = "timer_duration_minutes"
+    const val KEY_TIMER_END_TIME = "timer_end_time"
+
+    const val KEY_DND_SYNC_ENABLED = "dnd_sync_enabled"
+    const val KEY_DRIVING_DETECTION_ENABLED = "driving_detection_enabled"
+    const val KEY_STATUS_BEFORE_AUTO_DRIVING = "status_before_auto_driving"
+    const val KEY_DND_WAS_ON_BEFORE_DRIVING = "dnd_was_on_before_driving"
+    // Add these to AppConstants.kt, in the SharedPreferences keys section
+// (near KEY_DND_SYNC_ENABLED):
+
+    const val KEY_DND_FOR_STUDYING = "dnd_for_studying"
+    const val KEY_DND_FOR_SLEEPING = "dnd_for_sleeping"
+    const val KEY_DND_FOR_DRIVING = "dnd_for_driving"
+    const val KEY_DND_FOR_MEETING = "dnd_for_meeting"
 }

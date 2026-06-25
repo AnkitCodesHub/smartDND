@@ -1,16 +1,36 @@
 package com.smartdnd.autoresponder.ui.settings
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import com.smartdnd.autoresponder.databinding.ActivitySettingsBinding
+import com.smartdnd.autoresponder.utils.ActivityRecognitionHelper
 import com.smartdnd.autoresponder.viewmodel.SettingsViewModel
 
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsBinding
     private val viewModel: SettingsViewModel by viewModels()
+
+    private val activityRecognitionPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.setDrivingDetectionEnabled(true)
+            ActivityRecognitionHelper.register(this)
+        } else {
+            binding.switchDrivingDetection.isChecked = false
+            Toast.makeText(
+                this,
+                "Activity permission is required for driving detection",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,6 +44,7 @@ class SettingsActivity : AppCompatActivity() {
 
         setupSliders()
         setupButtons()
+        setupDrivingDetection()
         observeViewModel()
     }
 
@@ -52,6 +73,34 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupDrivingDetection() {
+        binding.switchDrivingDetection.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked) {
+                if (hasActivityRecognitionPermission()) {
+                    viewModel.setDrivingDetectionEnabled(true)
+                    ActivityRecognitionHelper.register(this)
+                } else {
+                    requestActivityRecognitionPermission()
+                }
+            } else {
+                viewModel.setDrivingDetectionEnabled(false)
+                ActivityRecognitionHelper.unregister(this)
+            }
+        }
+    }
+
+    private fun hasActivityRecognitionPermission(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
+        return androidx.core.content.ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACTIVITY_RECOGNITION
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun requestActivityRecognitionPermission() {
+        activityRecognitionPermissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+    }
+
     private fun observeViewModel() {
         viewModel.smsCooldown.observe(this) { minutes ->
             binding.sliderCooldown.value = minutes.toFloat()
@@ -61,6 +110,10 @@ class SettingsActivity : AppCompatActivity() {
         viewModel.urgentWindow.observe(this) { minutes ->
             binding.sliderUrgentWindow.value = minutes.toFloat()
             binding.tvUrgentValue.text = "$minutes min"
+        }
+
+        viewModel.drivingDetectionEnabled.observe(this) { enabled ->
+            binding.switchDrivingDetection.isChecked = enabled
         }
     }
 
