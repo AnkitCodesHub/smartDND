@@ -25,7 +25,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private val viewModel: MainViewModel by viewModels()
-
+    private var cachedTimerEndTime = 0L
     private val timerHandler = Handler(Looper.getMainLooper())
     private val timerRunnable = object : Runnable {
         override fun run() {
@@ -233,6 +233,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         TimerManager.startTimer(this, minutes)
+        cachedTimerEndTime = System.currentTimeMillis() + minutes * 60_000L
         binding.tvTimerCountdown.visibility = android.view.View.VISIBLE
         timerHandler.removeCallbacks(timerRunnable)
         timerHandler.post(timerRunnable)

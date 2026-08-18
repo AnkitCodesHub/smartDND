@@ -99,6 +99,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ui.main.StatusPickerActivity"
+            android:exported="false"
+            android:theme="@style/AppDialogTheme" />
 
         <!-- ── Settings Activity ────────────────────────────────────────── -->
         <activity
